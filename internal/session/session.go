@@ -117,6 +117,15 @@ func (s *Session) Resume() error {
 	return syscall.Kill(-pgid, syscall.SIGCONT)
 }
 
+// Pause sends SIGSTOP to the child process group.
+func (s *Session) Pause() error {
+	pgid, err := syscall.Getpgid(s.Pid)
+	if err != nil {
+		return nil // Process may have exited
+	}
+	return syscall.Kill(-pgid, syscall.SIGSTOP)
+}
+
 // Stop sends a signal to the child process group.
 func (s *Session) Stop(signal syscall.Signal) error {
 	pgid, err := syscall.Getpgid(s.Pid)

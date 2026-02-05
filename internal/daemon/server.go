@@ -229,11 +229,16 @@ func (s *Server) handleAttach(req *protocol.Request, conn net.Conn, codec *proto
 	s.attachConn[sess.ID] = conn
 	s.attachMu.Unlock()
 
-	// Resize and resume the session
+	// Force a redraw by resizing, resuming, then resizing to correct size
+	// Process is stopped, so we set wrong size first, then resume (it sees wrong size
+	// and redraws), then resize to correct size (redraws again)
 	if req.Cols > 0 && req.Rows > 0 {
+		sess.Resize(req.Cols-1, req.Rows)
+		sess.Resume()
 		sess.Resize(req.Cols, req.Rows)
+	} else {
+		sess.Resume()
 	}
-	sess.Resume()
 
 	// Send OK response before switching to I/O mode
 	if err := codec.Encode(protocol.Response{OK: true}); err != nil {
@@ -242,6 +247,9 @@ func (s *Server) handleAttach(req *protocol.Request, conn net.Conn, codec *proto
 
 	// I/O forwarding loop
 	s.forwardIO(sess, conn)
+
+	// Pause the session when detached
+	sess.Pause()
 
 	// Clean up attachment tracking
 	s.attachMu.Lock()
