@@ -27,6 +27,11 @@ bgme attach mywork
 bgme attach <session-id>
 ```
 
+### Detach a session (from another shell)
+```bash
+bgme detach mywork
+```
+
 ### Stop a session
 ```bash
 bgme stop mywork

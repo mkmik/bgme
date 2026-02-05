@@ -19,14 +19,19 @@ type Server struct {
 	manager  *session.Manager
 	wg       sync.WaitGroup
 	done     chan struct{}
+
+	// Track attached connections by session ID
+	attachMu   sync.Mutex
+	attachConn map[string]net.Conn
 }
 
 // NewServer creates a new daemon server.
 func NewServer(listener net.Listener, manager *session.Manager) *Server {
 	return &Server{
-		listener: listener,
-		manager:  manager,
-		done:     make(chan struct{}),
+		listener:   listener,
+		manager:    manager,
+		done:       make(chan struct{}),
+		attachConn: make(map[string]net.Conn),
 	}
 }
 
@@ -79,6 +84,9 @@ func (s *Server) handleConnection(conn net.Conn) {
 
 	case protocol.TypeStopSession:
 		resp = s.handleStop(&req)
+
+	case protocol.TypeDetach:
+		resp = s.handleDetach(&req)
 
 	case protocol.TypeAttach:
 		resp = s.handleAttach(&req, conn, codec)
@@ -184,6 +192,25 @@ func (s *Server) handleStop(req *protocol.Request) protocol.Response {
 	return protocol.Response{OK: true}
 }
 
+func (s *Server) handleDetach(req *protocol.Request) protocol.Response {
+	sess := s.manager.Find(req.SessionID)
+	if sess == nil {
+		return protocol.Response{OK: false, Error: "session not found"}
+	}
+
+	s.attachMu.Lock()
+	conn, ok := s.attachConn[sess.ID]
+	s.attachMu.Unlock()
+
+	if !ok {
+		return protocol.Response{OK: false, Error: "session not attached"}
+	}
+
+	// Close the connection to force detach
+	conn.Close()
+	return protocol.Response{OK: true}
+}
+
 func (s *Server) handleAttach(req *protocol.Request, conn net.Conn, codec *protocol.Codec) protocol.Response {
 	sess := s.manager.Find(req.SessionID)
 	if sess == nil {
@@ -193,6 +220,14 @@ func (s *Server) handleAttach(req *protocol.Request, conn net.Conn, codec *proto
 	if !sess.Running() {
 		return protocol.Response{OK: false, Error: "session has exited"}
 	}
+
+	// Check if already attached and detach existing connection
+	s.attachMu.Lock()
+	if existingConn, ok := s.attachConn[sess.ID]; ok {
+		existingConn.Close()
+	}
+	s.attachConn[sess.ID] = conn
+	s.attachMu.Unlock()
 
 	// Resize and resume the session
 	if req.Cols > 0 && req.Rows > 0 {
@@ -207,6 +242,12 @@ func (s *Server) handleAttach(req *protocol.Request, conn net.Conn, codec *proto
 
 	// I/O forwarding loop
 	s.forwardIO(sess, conn)
+
+	// Clean up attachment tracking
+	s.attachMu.Lock()
+	delete(s.attachConn, sess.ID)
+	s.attachMu.Unlock()
+
 	return protocol.Response{OK: true}
 }
 

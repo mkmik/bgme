@@ -127,6 +127,27 @@ func (c *Client) Attach(sessionID string, cols, rows uint16) error {
 	return nil
 }
 
+// DetachSession forcibly detaches any client attached to a session.
+func (c *Client) DetachSession(sessionID string) error {
+	req := protocol.Request{
+		Type:      protocol.TypeDetach,
+		SessionID: sessionID,
+	}
+	if err := c.codec.Encode(req); err != nil {
+		return err
+	}
+
+	var resp protocol.Response
+	if err := c.codec.Decode(&resp); err != nil {
+		return err
+	}
+
+	if !resp.OK {
+		return errors.New(resp.Error)
+	}
+	return nil
+}
+
 // StopSession sends a signal to stop a session.
 func (c *Client) StopSession(sessionID string, signal int) error {
 	req := protocol.Request{

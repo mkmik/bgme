@@ -107,3 +107,25 @@ func IsRunning() (bool, int, error) {
 
 	return true, pid, nil
 }
+
+// Kill stops a running daemon by sending SIGTERM.
+func Kill() error {
+	running, pid, err := IsRunning()
+	if err != nil {
+		return fmt.Errorf("check daemon status: %w", err)
+	}
+	if !running {
+		return fmt.Errorf("daemon not running")
+	}
+
+	proc, err := os.FindProcess(pid)
+	if err != nil {
+		return fmt.Errorf("find process: %w", err)
+	}
+
+	if err := proc.Signal(syscall.SIGTERM); err != nil {
+		return fmt.Errorf("send SIGTERM: %w", err)
+	}
+
+	return nil
+}
