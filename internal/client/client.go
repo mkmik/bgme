@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net"
 
-	"bgme/internal/paths"
-	"bgme/internal/protocol"
+	"mkm.pub/bgme/internal/paths"
+	"mkm.pub/bgme/internal/protocol"
 )
 
 // Client connects to the bgme daemon.

@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"time"
 
-	"bgme/internal/paths"
+	"mkm.pub/bgme/internal/paths"
 )
 
 // EnsureRunning starts the daemon if it's not already running.

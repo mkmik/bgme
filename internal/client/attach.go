@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"bgme/internal/protocol"
+	"mkm.pub/bgme/internal/protocol"
 )
 
 // AttachSession handles I/O forwarding for an attached session.

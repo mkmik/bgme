@@ -1,4 +1,4 @@
-module bgme
+module mkm.pub/bgme
 
 go 1.25.6
 

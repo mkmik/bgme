@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"syscall"
 
-	"bgme/internal/paths"
-	"bgme/internal/session"
+	"mkm.pub/bgme/internal/paths"
+	"mkm.pub/bgme/internal/session"
 )
 
 // Daemon is the main background process.

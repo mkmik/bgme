@@ -9,8 +9,8 @@ import (
 	"sync"
 	"syscall"
 
-	"bgme/internal/protocol"
-	"bgme/internal/session"
+	"mkm.pub/bgme/internal/protocol"
+	"mkm.pub/bgme/internal/session"
 )
 
 // Server handles client connections on the control socket.
